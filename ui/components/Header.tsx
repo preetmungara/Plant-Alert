@@ -22,7 +22,7 @@ export default function Header() {
         <Link href="/">Dashboard</Link>
         <Link href="/alerts">Alerts</Link>
       </nav>
-      <span className="user">
+      <span className="muted">
         {session.username} ({session.role})
       </span>
       <button type="button" onClick={logout}>

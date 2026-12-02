@@ -36,7 +36,7 @@ export default function LoginPage() {
   }
 
   return (
-    <form className="card login" onSubmit={submit}>
+    <form onSubmit={submit}>
       <h1>Log in</h1>
       <label htmlFor="username">Username</label>
       <input
@@ -60,9 +60,11 @@ export default function LoginPage() {
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy}>
-        {busy ? "Logging in..." : "Log in"}
-      </button>
+      <p>
+        <button type="submit" disabled={busy}>
+          {busy ? "Logging in..." : "Log in"}
+        </button>
+      </p>
     </form>
   );
 }

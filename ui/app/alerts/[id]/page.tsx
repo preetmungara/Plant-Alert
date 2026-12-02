@@ -3,10 +3,9 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import Badge from "@/components/Badge";
 import { api, UnauthorizedError } from "@/lib/api";
 import { useSession } from "@/lib/auth";
-import { units, type Alert, type MaintenanceRecord } from "@/lib/types";
+import { ago, describe, type Alert, type MaintenanceRecord } from "@/lib/types";
 import { usePolling } from "@/lib/usePolling";
 
 function message(e: unknown) {
@@ -14,7 +13,7 @@ function message(e: unknown) {
   return e instanceof Error ? e.message : "Request failed.";
 }
 
-function MaintenancePanel({ machineId }: { machineId: number }) {
+function Maintenance({ machineId }: { machineId: number }) {
   const session = useSession();
   const { data, error, reload } = usePolling<MaintenanceRecord[]>(`/api/maintenance?machineId=${machineId}`);
   const [description, setDescription] = useState("");
@@ -39,52 +38,29 @@ function MaintenancePanel({ machineId }: { machineId: number }) {
   }
 
   return (
-    <section aria-labelledby="maintenance-heading">
-      <h2 id="maintenance-heading">Maintenance records</h2>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {data && data.length === 0 && <p className="muted">No maintenance recorded for this machine.</p>}
-      {data && data.length > 0 && (
-        <ul>
-          {data.map((r) => (
-            <li key={r.id}>
-              {r.description}{" "}
-              <span className="muted">
-                - {r.performedBy}, {new Date(r.performedAt).toLocaleString()}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {session?.role === "Supervisor" ? (
+    <>
+      <h2>Maintenance history</h2>
+      {error && <p role="alert" className="error">{error}</p>}
+      {data?.length === 0 && <p className="muted">None yet.</p>}
+      <ul className="list">
+        {data?.slice(0, 5).map((r) => (
+          <li key={r.id}>
+            {r.description}
+            <span className="muted">{r.performedBy}, {ago(r.performedAt)}</span>
+          </li>
+        ))}
+      </ul>
+      {session?.role === "Supervisor" && (
         <form onSubmit={submit}>
           <label htmlFor="description">Log maintenance</label>
-          <textarea
-            id="description"
-            required
-            maxLength={200}
-            rows={3}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-          {formError && (
-            <p role="alert" className="error">
-              {formError}
-            </p>
-          )}
+          <textarea id="description" required maxLength={200} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+          {formError && <p role="alert" className="error">{formError}</p>}
           <p>
-            <button type="submit" disabled={busy}>
-              {busy ? "Saving..." : "Save record"}
-            </button>
+            <button type="submit" disabled={busy}>{busy ? "Saving..." : "Save"}</button>
           </p>
         </form>
-      ) : (
-        <p className="muted">Only supervisors can log maintenance.</p>
       )}
-    </section>
+    </>
   );
 }
 
@@ -108,57 +84,24 @@ export default function AlertDetail() {
   return (
     <>
       <p>
-        <Link href="/alerts">&larr; All alerts</Link>
+        <Link href="/alerts">All alerts</Link>
       </p>
-      <h1>Alert #{id}</h1>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+      {error && <p role="alert" className="error">{error}</p>}
       {!alert && !error && <p className="muted">Loading...</p>}
       {alert && (
         <>
-          <dl className="details">
-            <dt>Machine</dt>
-            <dd>{alert.machineName}</dd>
-            <dt>Metric</dt>
-            <dd>{alert.metric}</dd>
-            <dt>Value</dt>
-            <dd>
-              {alert.value} {units[alert.metric]} (limit {alert.limit})
-            </dd>
-            <dt>Severity</dt>
-            <dd>
-              <Badge text={alert.severity} />
-            </dd>
-            <dt>Status</dt>
-            <dd>
-              <Badge text={alert.status} />
-            </dd>
-            <dt>Raised</dt>
-            <dd>{new Date(alert.createdAt).toLocaleString()}</dd>
-            {alert.acknowledgedBy && (
-              <>
-                <dt>Acknowledged</dt>
-                <dd>
-                  by {alert.acknowledgedBy}
-                  {alert.acknowledgedAt && ` at ${new Date(alert.acknowledgedAt).toLocaleString()}`}
-                </dd>
-              </>
-            )}
-          </dl>
-          {alert.status === "Open" && (
-            <button type="button" onClick={acknowledge} disabled={busy}>
-              {busy ? "Acknowledging..." : "Acknowledge"}
-            </button>
+          <h1>{alert.machineName}: {describe(alert)}</h1>
+          <p>
+            <span className={alert.severity === "Critical" ? "crit" : "warn"}>{alert.severity}</span>
+            <span className="muted">, raised {ago(alert.createdAt)}</span>
+          </p>
+          {alert.status === "Open" ? (
+            <button type="button" onClick={acknowledge} disabled={busy}>{busy ? "Acknowledging..." : "Acknowledge"}</button>
+          ) : (
+            <p>Acknowledged by {alert.acknowledgedBy}{alert.acknowledgedAt && `, ${ago(alert.acknowledgedAt)}`}</p>
           )}
-          {actionError && (
-            <p role="alert" className="error">
-              {actionError}
-            </p>
-          )}
-          <MaintenancePanel machineId={alert.machineId} />
+          {actionError && <p role="alert" className="error">{actionError}</p>}
+          <Maintenance machineId={alert.machineId} />
         </>
       )}
     </>

@@ -119,7 +119,7 @@ public class AlertEvaluatorServiceTests
     }
 
     [Test]
-    public async Task RepeatedCriticalBreach_NotifiesWebhookOnlyForTheFirstAlert()
+    public async Task BreachWhileAlertIsOpen_RaisesNoSecondAlertAndNoSecondNotification()
     {
         AddReading(temperature: 50);
         await Evaluate();
@@ -127,6 +127,7 @@ public class AlertEvaluatorServiceTests
 
         await Evaluate();
 
+        Assert.That(await db.Alerts.CountAsync(), Is.EqualTo(1));
         VerifyWebhookCalls(Times.Once());
     }
 
@@ -135,18 +136,6 @@ public class AlertEvaluatorServiceTests
     {
         AddReading(temperature: 50);
         AddReading(temperature: 51);
-
-        await Evaluate();
-
-        Assert.That(await db.Alerts.CountAsync(), Is.EqualTo(1));
-    }
-
-    [Test]
-    public async Task BreachWhileAlertIsOpen_RaisesNoSecondAlert()
-    {
-        AddReading(temperature: 50);
-        await Evaluate();
-        AddReading(temperature: 52);
 
         await Evaluate();
 

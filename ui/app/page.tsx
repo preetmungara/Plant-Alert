@@ -1,65 +1,44 @@
 "use client";
 
 import Link from "next/link";
-import Badge from "@/components/Badge";
 import { usePolling } from "@/lib/usePolling";
-import { units, type Machine, type MachineSummary, type Telemetry } from "@/lib/types";
-
-function readings(machine: Machine, latest: Telemetry | null) {
-  return [
-    { label: "Temperature", unit: units.Temperature, value: latest?.temperature, min: machine.minTemperature, max: machine.maxTemperature },
-    { label: "Pressure", unit: units.Pressure, value: latest?.pressure, min: machine.minPressure, max: machine.maxPressure },
-    { label: "Speed", unit: units.Speed, value: latest?.speed, min: machine.minSpeed, max: machine.maxSpeed },
-  ];
-}
+import { describe, type Alert, type MachineSummary } from "@/lib/types";
 
 export default function Dashboard() {
-  const { data, error } = usePolling<MachineSummary[]>("/api/machines");
+  const machines = usePolling<MachineSummary[]>("/api/machines");
+  const alerts = usePolling<Alert[]>("/api/alerts?status=Open");
+  const error = machines.error ?? alerts.error;
+
+  if (error) return <p role="alert" className="error">{error}</p>;
+  if (!machines.data || !alerts.data) return <p className="muted">Loading...</p>;
+
+  const open = alerts.data.map((a) => ({ ...a, rank: a.severity === "Critical" ? 0 : 1 }));
+  const rows = machines.data
+    .map(({ machine, latest }) => {
+      const mine = open.filter((a) => a.machineId === machine.id).sort((a, b) => a.rank - b.rank);
+      return { machine, status: latest?.status, worst: mine[0], more: mine.length - 1 };
+    })
+    .sort((a, b) => Number(!!b.worst) - Number(!!a.worst));
+  const failing = rows.filter((r) => r.worst).length;
 
   return (
     <>
-      <h1>Machine dashboard</h1>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      {!data && !error && <p className="muted">Loading...</p>}
-      <div className="grid">
-        {data?.map(({ machine, latest, openAlerts }) => (
-          <section key={machine.id} className="card" aria-labelledby={`machine-${machine.id}`}>
-            <div className="card-head">
-              <h2 id={`machine-${machine.id}`}>{machine.name}</h2>
-              {latest ? <Badge text={latest.status} /> : <span className="badge">No data</span>}
-            </div>
-            <p className="muted">{machine.type}</p>
-            <ul className="metrics">
-              {readings(machine, latest).map((r) => {
-                const outOfRange = r.value !== undefined && (r.value < r.min || r.value > r.max);
-                return (
-                  <li key={r.label}>
-                    <span>{r.label}</span>
-                    <span className={outOfRange ? "bad" : undefined}>
-                      {r.value === undefined ? "-" : `${r.value} ${r.unit}`}
-                      {outOfRange && " (out of range)"}
-                      <span className="muted">
-                        {" "}
-                        [{r.min}-{r.max}]
-                      </span>
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-            <p>
-              <Link href="/alerts">
-                {openAlerts} open {openAlerts === 1 ? "alert" : "alerts"}
+      <h1>{failing === 0 ? "All machines OK" : `${failing} ${failing === 1 ? "machine needs" : "machines need"} attention`}</h1>
+      <ul className="list">
+        {rows.map(({ machine, status, worst, more }) => (
+          <li key={machine.id}>
+            <strong>{machine.name}</strong>
+            {worst ? (
+              <Link href={`/alerts/${worst.id}`} className={worst.severity === "Critical" ? "crit" : "warn"}>
+                {describe(worst)}
+                {more > 0 && ` (+${more} more)`}
               </Link>
-            </p>
-            {latest && <p className="muted">Updated {new Date(latest.timestamp).toLocaleTimeString()}</p>}
-          </section>
+            ) : (
+              <span className="muted">{status === "Idle" ? "Idle" : "OK"}</span>
+            )}
+          </li>
         ))}
-      </div>
+      </ul>
     </>
   );
 }
