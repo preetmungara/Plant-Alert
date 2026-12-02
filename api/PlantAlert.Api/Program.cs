@@ -12,6 +12,8 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Sql")));
 
+builder.Services.AddHostedService<AlertEvaluatorService>();
+
 if (builder.Configuration.GetValue("Simulator:Enabled", true))
 {
     builder.Services.AddHostedService<SimulatorService>();
