@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 using PlantAlert.Api.Data;
 
@@ -18,8 +19,6 @@ public record AlertView(
 
 public static class AlertEndpoints
 {
-    public const string PlaceholderUser = "anonymous";
-
     public static void MapAlertEndpoints(this WebApplication app)
     {
         app.MapGet("/api/alerts", async (AppDbContext db, AlertStatus? status) =>
@@ -33,14 +32,14 @@ public static class AlertEndpoints
                 ? Results.Ok(alert)
                 : Results.NotFound());
 
-        app.MapPost("/api/alerts/{id:int}/acknowledge", async (int id, AppDbContext db) =>
+        app.MapPost("/api/alerts/{id:int}/acknowledge", async (int id, AppDbContext db, ClaimsPrincipal user) =>
         {
             var now = DateTimeOffset.UtcNow;
             var updated = await db.Alerts
                 .Where(a => a.Id == id && a.Status == AlertStatus.Open)
                 .ExecuteUpdateAsync(s => s
                     .SetProperty(a => a.Status, AlertStatus.Acknowledged)
-                    .SetProperty(a => a.AcknowledgedBy, PlaceholderUser)
+                    .SetProperty(a => a.AcknowledgedBy, user.Identity!.Name)
                     .SetProperty(a => a.AcknowledgedAt, now));
 
             if (updated == 0)

@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using PlantAlert.Api.Auth;
 using PlantAlert.Api.Data;
 
 namespace PlantAlert.Api.Endpoints;
@@ -19,7 +21,7 @@ public static class MaintenanceEndpoints
                     .OrderByDescending(r => r.PerformedAt))
                 .ToListAsync());
 
-        app.MapPost("/api/maintenance", async (MaintenanceInput input, AppDbContext db) =>
+        app.MapPost("/api/maintenance", async (MaintenanceInput input, AppDbContext db, ClaimsPrincipal user) =>
         {
             var description = input.Description?.Trim();
             if (string.IsNullOrEmpty(description) || description.Length > MaxDescriptionLength)
@@ -31,7 +33,7 @@ public static class MaintenanceEndpoints
             {
                 MachineId = input.MachineId,
                 Description = description,
-                PerformedBy = AlertEndpoints.PlaceholderUser,
+                PerformedBy = user.Identity!.Name!,
                 PerformedAt = input.PerformedAt ?? DateTimeOffset.UtcNow
             };
             db.MaintenanceRecords.Add(record);
@@ -39,7 +41,7 @@ public static class MaintenanceEndpoints
 
             var view = await Project(db.MaintenanceRecords.AsNoTracking().Where(r => r.Id == record.Id)).FirstAsync();
             return Results.Created($"/api/maintenance?machineId={record.MachineId}", view);
-        });
+        }).RequireAuthorization(policy => policy.RequireRole(Roles.Supervisor));
     }
 
     private static IQueryable<MaintenanceView> Project(IQueryable<MaintenanceRecord> records) =>
