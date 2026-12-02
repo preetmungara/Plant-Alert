@@ -76,3 +76,5 @@ app.MapAlertEndpoints();
 app.MapMaintenanceEndpoints();
 
 app.Run();
+
+public partial class Program;

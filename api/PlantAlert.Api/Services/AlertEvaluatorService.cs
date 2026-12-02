@@ -3,7 +3,10 @@ using PlantAlert.Api.Data;
 
 namespace PlantAlert.Api.Services;
 
-public class AlertEvaluatorService(IServiceScopeFactory scopeFactory, ILogger<AlertEvaluatorService> logger) : BackgroundService
+public class AlertEvaluatorService(
+    IServiceScopeFactory scopeFactory,
+    IConfiguration configuration,
+    ILogger<AlertEvaluatorService> logger) : BackgroundService
 {
     private long lastProcessedId;
 
@@ -15,7 +18,7 @@ public class AlertEvaluatorService(IServiceScopeFactory scopeFactory, ILogger<Al
             lastProcessedId = await db.Telemetry.MaxAsync(t => (long?)t.Id, stoppingToken) ?? 0;
         }
 
-        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(configuration.GetValue("AlertEvaluator:IntervalSeconds", 10)));
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             try
@@ -29,7 +32,7 @@ public class AlertEvaluatorService(IServiceScopeFactory scopeFactory, ILogger<Al
         }
     }
 
-    private async Task RaiseAlerts(CancellationToken cancellationToken)
+    public async Task RaiseAlerts(CancellationToken cancellationToken)
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
