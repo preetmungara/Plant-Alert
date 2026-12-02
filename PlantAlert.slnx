@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/api/">
+    <Project Path="api/PlantAlert.Api.Tests/PlantAlert.Api.Tests.csproj" />
+    <Project Path="api/PlantAlert.Api/PlantAlert.Api.csproj" />
+  </Folder>
+</Solution>
