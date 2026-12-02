@@ -51,13 +51,14 @@ public class AlertEvaluatorService(
             .Select(a => (a.MachineId, a.Metric))
             .ToHashSet();
 
+        var raised = new List<Alert>();
         foreach (var reading in readings)
         {
             foreach (var breach in ThresholdEvaluator.Evaluate(machines[reading.MachineId], reading))
             {
                 if (!open.Add((reading.MachineId, breach.Metric))) continue;
 
-                db.Alerts.Add(new Alert
+                var alert = new Alert
                 {
                     MachineId = reading.MachineId,
                     Metric = breach.Metric,
@@ -66,7 +67,9 @@ public class AlertEvaluatorService(
                     Severity = breach.Severity,
                     Status = AlertStatus.Open,
                     CreatedAt = DateTimeOffset.UtcNow
-                });
+                };
+                db.Alerts.Add(alert);
+                raised.Add(alert);
                 logger.LogInformation(
                     "Alert raised: machine {MachineId} {Metric} {Value} beyond limit {Limit} ({Severity})",
                     reading.MachineId, breach.Metric, breach.Value, breach.Limit, breach.Severity);
@@ -75,5 +78,14 @@ public class AlertEvaluatorService(
 
         await db.SaveChangesAsync(cancellationToken);
         lastProcessedId = readings[^1].Id;
+
+        var critical = raised.Where(a => a.Severity == AlertSeverity.Critical).ToList();
+        if (critical.Count == 0) return;
+
+        var notifier = scope.ServiceProvider.GetRequiredService<AlertNotifier>();
+        foreach (var alert in critical)
+        {
+            await notifier.NotifyAsync(alert, machines[alert.MachineId].Name, cancellationToken);
+        }
     }
 }

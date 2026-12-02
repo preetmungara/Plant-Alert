@@ -57,6 +57,20 @@ public class ApiTests
     }
 
     [Test]
+    public async Task Health_WithoutToken_ReturnsHealthy()
+    {
+        using var client = TestEnvironment.Factory.CreateClient();
+
+        var response = await client.GetAsync("/health");
+
+        Assert.Multiple(async () =>
+        {
+            Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(await response.Content.ReadAsStringAsync(), Is.EqualTo("Healthy"));
+        });
+    }
+
+    [Test]
     public async Task Login_WithValidCredentials_ReturnsTokenAndRole()
     {
         using var client = TestEnvironment.Factory.CreateClient();

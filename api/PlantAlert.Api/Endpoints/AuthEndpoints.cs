@@ -15,13 +15,16 @@ public static class AuthEndpoints
 {
     public static void MapAuthEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/auth/login", (LoginRequest request, AuthOptions auth) =>
+        app.MapPost("/api/auth/login", (LoginRequest request, AuthOptions auth, ILogger<Program> logger) =>
         {
             if (string.IsNullOrEmpty(request.Username) || string.IsNullOrEmpty(request.Password))
                 return Results.BadRequest("Username and password are required.");
 
             if (!auth.Users.TryGetValue(request.Username, out var user) || !SamePassword(user.Password, request.Password))
+            {
+                logger.LogWarning("Failed login attempt for {Username}", request.Username);
                 return Results.Unauthorized();
+            }
 
             var expires = DateTimeOffset.UtcNow.AddMinutes(auth.TokenMinutes);
             var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor

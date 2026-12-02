@@ -1,8 +1,10 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Moq;
+using Moq.Protected;
 using PlantAlert.Api.Data;
 using PlantAlert.Api.Services;
 
@@ -12,6 +14,7 @@ public class AlertEvaluatorServiceTests
 {
     private AppDbContext db = null!;
     private AlertEvaluatorService service = null!;
+    private Mock<HttpMessageHandler> webhook = null!;
 
     [SetUp]
     public void SetUp()
@@ -21,17 +24,24 @@ public class AlertEvaluatorServiceTests
             .Options);
         db.Database.EnsureCreated();
 
+        webhook = new Mock<HttpMessageHandler>();
+        webhook.Protected()
+            .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
+            .ReturnsAsync(new HttpResponseMessage(HttpStatusCode.OK));
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Notifications:WebhookUrl"] = "http://hook.test/alert" })
+            .Build();
+        var notifier = new AlertNotifier(new HttpClient(webhook.Object), configuration, Mock.Of<ILogger<AlertNotifier>>());
+
         var provider = new Mock<IServiceProvider>();
         provider.Setup(p => p.GetService(typeof(AppDbContext))).Returns(db);
+        provider.Setup(p => p.GetService(typeof(AlertNotifier))).Returns(notifier);
         var scope = new Mock<IServiceScope>();
         scope.Setup(s => s.ServiceProvider).Returns(provider.Object);
         var scopeFactory = new Mock<IServiceScopeFactory>();
         scopeFactory.Setup(f => f.CreateScope()).Returns(scope.Object);
 
-        service = new AlertEvaluatorService(
-            scopeFactory.Object,
-            new ConfigurationBuilder().Build(),
-            Mock.Of<ILogger<AlertEvaluatorService>>());
+        service = new AlertEvaluatorService(scopeFactory.Object, configuration, Mock.Of<ILogger<AlertEvaluatorService>>());
     }
 
     [TearDown]
@@ -82,6 +92,42 @@ public class AlertEvaluatorServiceTests
                 (1, Metric.Temperature, AlertSeverity.Critical, AlertStatus.Open),
                 (1, Metric.Pressure, AlertSeverity.Warning, AlertStatus.Open)
             }));
+    }
+
+    private void VerifyWebhookCalls(Times times) =>
+        webhook.Protected().Verify("SendAsync", times, ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>());
+
+    [Test]
+    public async Task CriticalAlert_NotifiesWebhookOnce()
+    {
+        AddReading(temperature: 50);
+
+        await Evaluate();
+
+        VerifyWebhookCalls(Times.Once());
+    }
+
+    [Test]
+    public async Task WarningAlert_DoesNotNotifyWebhook()
+    {
+        AddReading(temperature: 36);
+
+        await Evaluate();
+
+        Assert.That(await db.Alerts.CountAsync(), Is.EqualTo(1));
+        VerifyWebhookCalls(Times.Never());
+    }
+
+    [Test]
+    public async Task RepeatedCriticalBreach_NotifiesWebhookOnlyForTheFirstAlert()
+    {
+        AddReading(temperature: 50);
+        await Evaluate();
+        AddReading(temperature: 52);
+
+        await Evaluate();
+
+        VerifyWebhookCalls(Times.Once());
     }
 
     [Test]

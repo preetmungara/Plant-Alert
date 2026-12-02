@@ -32,7 +32,7 @@ public static class AlertEndpoints
                 ? Results.Ok(alert)
                 : Results.NotFound());
 
-        app.MapPost("/api/alerts/{id:int}/acknowledge", async (int id, AppDbContext db, ClaimsPrincipal user) =>
+        app.MapPost("/api/alerts/{id:int}/acknowledge", async (int id, AppDbContext db, ClaimsPrincipal user, ILogger<Program> logger) =>
         {
             var now = DateTimeOffset.UtcNow;
             var updated = await db.Alerts
@@ -47,6 +47,7 @@ public static class AlertEndpoints
                     ? Results.Conflict("Alert is already acknowledged.")
                     : Results.NotFound();
 
+            logger.LogInformation("Alert {AlertId} acknowledged by {User}", id, user.Identity!.Name);
             return Results.Ok(await Project(db.Alerts.AsNoTracking().Where(a => a.Id == id)).FirstAsync());
         });
     }
