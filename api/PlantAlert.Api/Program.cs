@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using PlantAlert.Api.Data;
 using PlantAlert.Api.Endpoints;
+using PlantAlert.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,6 +11,11 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("Sql")));
+
+if (builder.Configuration.GetValue("Simulator:Enabled", true))
+{
+    builder.Services.AddHostedService<SimulatorService>();
+}
 
 var app = builder.Build();
 
