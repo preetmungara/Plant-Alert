@@ -12,6 +12,10 @@ var builder = WebApplication.CreateBuilder(args);
 
 var auth = (builder.Configuration.GetSection("Auth").Get<AuthOptions>() ?? new AuthOptions()).Validate();
 builder.Services.AddSingleton(auth);
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [])
+    .AllowAnyHeader()
+    .AllowAnyMethod()));
 builder.Services.AddAuthentication().AddJwtBearer(options =>
 {
     options.MapInboundClaims = false;
@@ -62,6 +66,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Plant Alert API"));
 }
 
+app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
