@@ -33,5 +33,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapMachineEndpoints();
+app.MapAlertEndpoints();
+app.MapMaintenanceEndpoints();
 
 app.Run();
