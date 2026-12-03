@@ -195,6 +195,64 @@ public class ApiTests
         Assert.That(next.Id, Is.Not.EqualTo(alert.Id));
     }
 
+    private static object MachineBody(string name, double minTemperature = 1, double maxTemperature = 2) => new
+    {
+        name,
+        type = "Test",
+        minTemperature,
+        maxTemperature,
+        minPressure = 1,
+        maxPressure = 2,
+        minSpeed = 1,
+        maxSpeed = 2
+    };
+
+    [Test]
+    public async Task Machine_CanBeCreatedUpdatedAndRetired_ByASupervisor()
+    {
+        using var supervisor = await AsSupervisor();
+
+        var created = await supervisor.PostAsJsonAsync("/api/machines", MachineBody("Lifecycle"), Json);
+        var machine = await created.Content.ReadFromJsonAsync<Machine>(Json);
+        var updated = await supervisor.PutAsJsonAsync($"/api/machines/{machine!.Id}", MachineBody("Lifecycle 2", 5, 9), Json);
+        var listed = await supervisor.GetFromJsonAsync<List<MachineSummary>>("/api/machines", Json);
+        var retired = await supervisor.DeleteAsync($"/api/machines/{machine.Id}");
+        var listedAfter = await supervisor.GetFromJsonAsync<List<MachineSummary>>("/api/machines", Json);
+        var telemetry = await supervisor.PostAsJsonAsync("/api/telemetry", TemperatureBreach with { MachineId = machine.Id }, Json);
+        var again = await supervisor.DeleteAsync($"/api/machines/{machine.Id}");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
+            Assert.That(updated.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(listed!.Single(s => s.Machine.Id == machine.Id).Machine, Has.Property("Name").EqualTo("Lifecycle 2").And.Property("MaxTemperature").EqualTo(9));
+            Assert.That(retired.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(listedAfter!.Select(s => s.Machine.Id), Does.Not.Contain(machine.Id));
+            Assert.That(telemetry.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(again.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+        });
+    }
+
+    [Test]
+    public async Task Machine_Changes_AreRejected_ForOperatorsAndBadInput()
+    {
+        using var operatorClient = await AsOperator();
+        using var supervisor = await AsSupervisor();
+
+        var forbidden = await operatorClient.PostAsJsonAsync("/api/machines", MachineBody("Nope"), Json);
+        var badLimits = await supervisor.PostAsJsonAsync("/api/machines", MachineBody("Bad", 5, 5), Json);
+        var noName = await supervisor.PostAsJsonAsync("/api/machines", MachineBody(" "), Json);
+        var duplicate = await supervisor.PostAsJsonAsync("/api/machines", MachineBody("Machine 1"), Json);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(forbidden.StatusCode, Is.EqualTo(HttpStatusCode.Forbidden));
+            Assert.That(badLimits.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(noName.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(duplicate.StatusCode, Is.EqualTo(HttpStatusCode.Conflict));
+        });
+    }
+
     [Test]
     public async Task Alerts_CanBeFilteredByMachine()
     {

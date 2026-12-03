@@ -112,6 +112,22 @@ input[type="checkbox"] {
   width: auto;
 }
 
+dialog {
+  width: 100%;
+  max-width: 480px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+dialog h2 {
+  margin-top: 0;
+}
+
+table input {
+  width: 90px;
+}
+
 select {
   width: auto;
   min-width: 160px;

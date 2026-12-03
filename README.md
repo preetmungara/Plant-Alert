@@ -83,6 +83,7 @@ Open http://localhost:3000 and log in as `operator` or `supervisor` with the pas
 | View machines, telemetry, alerts | yes | yes |
 | Acknowledge alerts | yes | yes |
 | Log maintenance | no | yes |
+| Add, edit, retire machines and limits | no | yes |
 
 ## Run tests
 

@@ -19,6 +19,7 @@ public class Machine
     public double MaxPressure { get; set; }
     public double MinSpeed { get; set; }
     public double MaxSpeed { get; set; }
+    public bool IsActive { get; set; } = true;
 }
 
 public class Telemetry

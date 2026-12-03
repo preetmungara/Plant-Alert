@@ -27,7 +27,7 @@ public class SimulatorService(IServiceScopeFactory scopeFactory, ILogger<Simulat
     {
         using var scope = scopeFactory.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var machines = await db.Machines.AsNoTracking().ToListAsync(cancellationToken);
+        var machines = await db.Machines.AsNoTracking().Where(m => m.IsActive).ToListAsync(cancellationToken);
         db.Telemetry.AddRange(machines.Select(Reading));
         await db.SaveChangesAsync(cancellationToken);
     }

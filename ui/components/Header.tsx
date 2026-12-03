@@ -21,6 +21,7 @@ export default function Header() {
       <nav aria-label="Main" className="nav">
         <Link href="/">Dashboard</Link>
         <Link href="/alerts">Alerts</Link>
+        {session.role === "Supervisor" && <Link href="/machines">Machines</Link>}
       </nav>
       <span className="muted">
         {session.username} ({session.role})

@@ -9,8 +9,20 @@ export const units: Record<Metric, string> = {
   Speed: "rpm",
 };
 
+export type Machine = {
+  id: number;
+  name: string;
+  type: string;
+  minTemperature: number;
+  maxTemperature: number;
+  minPressure: number;
+  maxPressure: number;
+  minSpeed: number;
+  maxSpeed: number;
+};
+
 export type MachineSummary = {
-  machine: { id: number; name: string };
+  machine: Machine;
   latest: { status: MachineStatus } | null;
 };
 

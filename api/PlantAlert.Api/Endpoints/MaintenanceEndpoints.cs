@@ -28,7 +28,7 @@ public static class MaintenanceEndpoints
             var description = input.Description?.Trim();
             if (string.IsNullOrEmpty(description) || description.Length > MaxDescriptionLength)
                 return Results.BadRequest($"Description is required and must be at most {MaxDescriptionLength} characters.");
-            if (!await db.Machines.AnyAsync(m => m.Id == input.MachineId))
+            if (!await db.Machines.AnyAsync(m => m.Id == input.MachineId && m.IsActive))
                 return Results.BadRequest($"Machine {input.MachineId} does not exist.");
 
             var record = new MaintenanceRecord
