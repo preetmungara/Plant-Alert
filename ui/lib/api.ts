@@ -4,7 +4,7 @@ export const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5117"
 
 export class UnauthorizedError extends Error {}
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit): Promise<T> {
   const token = getSession()?.token;
   const response = await fetch(`${apiUrl}${path}`, {
     ...init,
@@ -22,4 +22,15 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new Error(text || `Request failed (${response.status})`);
   }
   return response.json() as Promise<T>;
+}
+
+const inflight = new Map<string, Promise<unknown>>();
+
+export function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (init.method && init.method !== "GET") return request<T>(path, init);
+  const pending = inflight.get(path) as Promise<T> | undefined;
+  if (pending) return pending;
+  const call = request<T>(path, init).finally(() => inflight.delete(path));
+  inflight.set(path, call);
+  return call;
 }
