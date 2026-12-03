@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -123,7 +123,7 @@ namespace PlantAlert.Api.Migrations
                             MinPressure = 2.0,
                             MinSpeed = 20.0,
                             MinTemperature = 18.0,
-                            Name = "TP-01",
+                            Name = "Machine 1",
                             Type = "Tablet Press"
                         },
                         new
@@ -135,7 +135,7 @@ namespace PlantAlert.Api.Migrations
                             MinPressure = 1.0,
                             MinSpeed = 100.0,
                             MinTemperature = 20.0,
-                            Name = "GR-01",
+                            Name = "Machine 2",
                             Type = "Granulator"
                         },
                         new
@@ -147,7 +147,7 @@ namespace PlantAlert.Api.Migrations
                             MinPressure = 1.0,
                             MinSpeed = 5.0,
                             MinTemperature = 35.0,
-                            Name = "CP-01",
+                            Name = "Machine 3",
                             Type = "Coating Pan"
                         },
                         new
@@ -159,7 +159,7 @@ namespace PlantAlert.Api.Migrations
                             MinPressure = 1.0,
                             MinSpeed = 900.0,
                             MinTemperature = 40.0,
-                            Name = "FBD-01",
+                            Name = "Machine 4",
                             Type = "Fluid Bed Dryer"
                         },
                         new
@@ -171,7 +171,7 @@ namespace PlantAlert.Api.Migrations
                             MinPressure = 4.0,
                             MinSpeed = 30.0,
                             MinTemperature = 120.0,
-                            Name = "BP-01",
+                            Name = "Machine 5",
                             Type = "Blister Packer"
                         });
                 });

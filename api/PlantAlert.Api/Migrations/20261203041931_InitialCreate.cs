@@ -1,14 +1,16 @@
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-#pragma warning disable CA1814
+#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
 
 namespace PlantAlert.Api.Migrations
 {
+    /// <inheritdoc />
     public partial class InitialCreate : Migration
     {
+        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
@@ -109,11 +111,11 @@ namespace PlantAlert.Api.Migrations
                 columns: new[] { "Id", "MaxPressure", "MaxSpeed", "MaxTemperature", "MinPressure", "MinSpeed", "MinTemperature", "Name", "Type" },
                 values: new object[,]
                 {
-                    { 1, 8.0, 60.0, 35.0, 2.0, 20.0, 18.0, "TP-01", "Tablet Press" },
-                    { 2, 4.0, 400.0, 45.0, 1.0, 100.0, 20.0, "GR-01", "Granulator" },
-                    { 3, 3.0, 20.0, 60.0, 1.0, 5.0, 35.0, "CP-01", "Coating Pan" },
-                    { 4, 2.5, 1500.0, 80.0, 1.0, 900.0, 40.0, "FBD-01", "Fluid Bed Dryer" },
-                    { 5, 7.0, 120.0, 160.0, 4.0, 30.0, 120.0, "BP-01", "Blister Packer" }
+                    { 1, 8.0, 60.0, 35.0, 2.0, 20.0, 18.0, "Machine 1", "Tablet Press" },
+                    { 2, 4.0, 400.0, 45.0, 1.0, 100.0, 20.0, "Machine 2", "Granulator" },
+                    { 3, 3.0, 20.0, 60.0, 1.0, 5.0, 35.0, "Machine 3", "Coating Pan" },
+                    { 4, 2.5, 1500.0, 80.0, 1.0, 900.0, 40.0, "Machine 4", "Fluid Bed Dryer" },
+                    { 5, 7.0, 120.0, 160.0, 4.0, 30.0, 120.0, "Machine 5", "Blister Packer" }
                 });
 
             migrationBuilder.CreateIndex(
@@ -138,6 +140,7 @@ namespace PlantAlert.Api.Migrations
                 columns: new[] { "MachineId", "Timestamp" });
         }
 
+        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(

@@ -22,9 +22,10 @@ public static class AlertEndpoints
 {
     public static void MapAlertEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/alerts", async (AppDbContext db, AlertStatus? status) =>
+        app.MapGet("/api/alerts", async (AppDbContext db, AlertStatus? status, int? machineId) =>
             await Project(db.Alerts.AsNoTracking()
                     .Where(a => status == null || a.Status == status)
+                    .Where(a => machineId == null || a.MachineId == machineId)
                     .OrderByDescending(a => a.CreatedAt))
                 .ToListAsync());
 

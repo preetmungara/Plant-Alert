@@ -27,7 +27,7 @@ export default function Dashboard() {
       <ul className="list">
         {rows.map(({ machine, status, worst, more }) => (
           <li key={machine.id}>
-            <strong>{machine.name}</strong>
+            <Link href={`/alerts?machine=${machine.id}`}><strong>{machine.name}</strong></Link>
             {worst ? (
               <Link href={`/alerts/${worst.id}`} className={worst.severity === "Critical" ? "crit" : "warn"}>
                 {describe(worst)}

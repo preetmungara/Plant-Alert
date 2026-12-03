@@ -98,6 +98,7 @@ label {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   max-width: 360px;
@@ -109,6 +110,24 @@ textarea {
 
 input[type="checkbox"] {
   width: auto;
+}
+
+select {
+  width: auto;
+  min-width: 160px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 button {

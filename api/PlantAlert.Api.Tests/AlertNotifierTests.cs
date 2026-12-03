@@ -71,13 +71,13 @@ public class AlertNotifierTests
     {
         RespondWith(HttpStatusCode.OK);
 
-        await Notifier(WebhookUrl).NotifyAsync(CriticalAlert, "TP-01", CancellationToken.None);
+        await Notifier(WebhookUrl).NotifyAsync(CriticalAlert, "Machine 1", CancellationToken.None);
 
         Assert.Multiple(() =>
         {
             Assert.That(sentUri, Is.EqualTo(new Uri(WebhookUrl)));
             Assert.That(sentBody, Does.Contain("\"text\""));
-            Assert.That(sentBody, Does.Contain("TP-01").And.Contain("Temperature").And.Contain("50").And.Contain("35"));
+            Assert.That(sentBody, Does.Contain("Machine 1").And.Contain("Temperature").And.Contain("50").And.Contain("35"));
         });
         VerifyErrorLogged(Times.Never());
     }
@@ -89,7 +89,7 @@ public class AlertNotifierTests
     {
         RespondWith(HttpStatusCode.OK);
 
-        await Notifier(url).NotifyAsync(CriticalAlert, "TP-01", CancellationToken.None);
+        await Notifier(url).NotifyAsync(CriticalAlert, "Machine 1", CancellationToken.None);
 
         handler.Protected().Verify(
             "SendAsync",
@@ -103,7 +103,7 @@ public class AlertNotifierTests
     {
         RespondWith(HttpStatusCode.InternalServerError);
 
-        await Notifier(WebhookUrl).NotifyAsync(CriticalAlert, "TP-01", CancellationToken.None);
+        await Notifier(WebhookUrl).NotifyAsync(CriticalAlert, "Machine 1", CancellationToken.None);
 
         VerifyErrorLogged(Times.Once());
     }
@@ -115,7 +115,7 @@ public class AlertNotifierTests
             .Setup<Task<HttpResponseMessage>>("SendAsync", ItExpr.IsAny<HttpRequestMessage>(), ItExpr.IsAny<CancellationToken>())
             .ThrowsAsync(new HttpRequestException("connection refused"));
 
-        await Notifier(WebhookUrl).NotifyAsync(CriticalAlert, "TP-01", CancellationToken.None);
+        await Notifier(WebhookUrl).NotifyAsync(CriticalAlert, "Machine 1", CancellationToken.None);
 
         VerifyErrorLogged(Times.Once());
     }

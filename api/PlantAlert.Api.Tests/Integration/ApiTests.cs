@@ -143,7 +143,7 @@ public class ApiTests
 
         var machines = await client.GetFromJsonAsync<List<MachineSummary>>("/api/machines", Json);
 
-        Assert.That(machines!.Select(m => m.Machine.Name), Is.EquivalentTo(new[] { "TP-01", "GR-01", "CP-01", "FBD-01", "BP-01" }));
+        Assert.That(machines!.Select(m => m.Machine.Name), Is.EquivalentTo(new[] { "Machine 1", "Machine 2", "Machine 3", "Machine 4", "Machine 5" }));
     }
 
     [Test]
@@ -167,7 +167,7 @@ public class ApiTests
         Assert.Multiple(() =>
         {
             Assert.That(created.StatusCode, Is.EqualTo(HttpStatusCode.Created));
-            Assert.That(alert.MachineName, Is.EqualTo("TP-01"));
+            Assert.That(alert.MachineName, Is.EqualTo("Machine 1"));
             Assert.That(alert.Metric, Is.EqualTo(Metric.Temperature));
             Assert.That(alert.Limit, Is.EqualTo(35));
             Assert.That(alert.Severity, Is.EqualTo(AlertSeverity.Critical));
@@ -193,6 +193,23 @@ public class ApiTests
         var next = await Eventually(async () => (await Alerts(client, "Open")).SingleOrDefault());
 
         Assert.That(next.Id, Is.Not.EqualTo(alert.Id));
+    }
+
+    [Test]
+    public async Task Alerts_CanBeFilteredByMachine()
+    {
+        using var client = await AsOperator();
+        await client.PostAsJsonAsync("/api/telemetry", TemperatureBreach, Json);
+        await Eventually(async () => (await Alerts(client, "Open")).SingleOrDefault());
+
+        var forMachine1 = await client.GetFromJsonAsync<List<AlertView>>("/api/alerts?machineId=1", Json);
+        var forMachine2 = await client.GetFromJsonAsync<List<AlertView>>("/api/alerts?machineId=2", Json);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(forMachine1, Has.Count.EqualTo(1));
+            Assert.That(forMachine2, Is.Empty);
+        });
     }
 
     [Test]
