@@ -37,6 +37,8 @@ docker compose up --build -d
 - API: http://localhost:5117
 - Health: http://localhost:5117/health
 
+Swagger in Docker: set `SWAGGER_ENABLED=true` in `.env`, run `docker compose up -d api`, open http://localhost:5117/swagger.
+
 Stop with `docker compose down`. `docker compose down -v` also deletes the database.
 
 ## 2b. Run without Docker
@@ -68,7 +70,7 @@ Needs .NET SDK 10, Node.js 24 and a reachable SQL Server (local install, Express
 
 - UI: http://localhost:3000
 - API: http://localhost:5117
-- Swagger: http://localhost:5117/swagger (log in at `/api/auth/login`, then use Authorize). Only served in this mode.
+- Swagger: http://localhost:5117/swagger (log in at `/api/auth/login`, then use Authorize). Served here automatically.
 
 No SQL Server? Start one with `docker compose up -d sql` and use `Server=localhost,1433;...` with `SA_PASSWORD` from `.env`.
 
@@ -88,4 +90,4 @@ Open http://localhost:3000 and log in as `operator` or `supervisor` with the pas
 dotnet test api/PlantAlert.Api.Tests
 ```
 
-Needs a container engine running (integration tests start SQL Server). About 30 to 45 seconds, 42 tests.
+Needs a container engine running (integration tests start SQL Server). About 30 to 45 seconds, 43 tests.
