@@ -55,6 +55,7 @@ if (!string.IsNullOrEmpty(builder.Configuration["APPLICATIONINSIGHTS_CONNECTION_
     builder.Services.AddOpenTelemetry().UseAzureMonitor();
 }
 
+builder.Services.AddSingleton<ChangeFeed>();
 builder.Services.AddHostedService<AlertEvaluatorService>();
 
 if (builder.Configuration.GetValue("Simulator:Enabled", true))
@@ -80,6 +81,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapHealthChecks("/health").AllowAnonymous();
+app.MapGet("/api/events", (ChangeFeed feed, CancellationToken cancellationToken) =>
+    TypedResults.ServerSentEvents(feed.Subscribe(cancellationToken), "changed"));
 app.MapAuthEndpoints();
 app.MapMachineEndpoints();
 app.MapAlertEndpoints();

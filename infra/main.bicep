@@ -45,6 +45,7 @@ var secretSettings = [for s in items(secrets): {
 var site = {
   acrUseManagedIdentityCreds: true
   alwaysOn: true
+  http20Enabled: true
   ftpsState: 'Disabled'
   minTlsVersion: '1.2'
 }

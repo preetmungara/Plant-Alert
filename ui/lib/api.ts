@@ -1,6 +1,6 @@
 import { getSession } from "./auth";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5117";
+export const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5117";
 
 export class UnauthorizedError extends Error {}
 

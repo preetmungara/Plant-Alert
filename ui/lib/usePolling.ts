@@ -1,8 +1,9 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, UnauthorizedError } from "./api";
+import { onChange } from "./live";
 
-export function usePolling<T>(path: string | null, intervalMs = 10000) {
+export function usePolling<T>(path: string | null) {
   const router = useRouter();
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -27,12 +28,12 @@ export function usePolling<T>(path: string | null, intervalMs = 10000) {
     };
 
     void load();
-    const timer = setInterval(load, intervalMs);
+    const stop = onChange(load);
     return () => {
       active = false;
-      clearInterval(timer);
+      stop();
     };
-  }, [path, intervalMs, router, tick]);
+  }, [path, router, tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
   return { data, setData, error, reload };

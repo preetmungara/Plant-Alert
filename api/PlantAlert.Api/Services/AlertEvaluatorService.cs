@@ -6,6 +6,7 @@ namespace PlantAlert.Api.Services;
 public class AlertEvaluatorService(
     IServiceScopeFactory scopeFactory,
     IConfiguration configuration,
+    ChangeFeed changeFeed,
     ILogger<AlertEvaluatorService> logger) : BackgroundService
 {
     private long lastProcessedId;
@@ -78,6 +79,7 @@ public class AlertEvaluatorService(
 
         await db.SaveChangesAsync(cancellationToken);
         lastProcessedId = readings[^1].Id;
+        if (raised.Count > 0) changeFeed.Publish();
 
         var critical = raised.Where(a => a.Severity == AlertSeverity.Critical).ToList();
         if (critical.Count == 0) return;

@@ -71,6 +71,24 @@ public class ApiTests
     }
 
     [Test]
+    public async Task Events_NeedsBearerToken_AndStreamsServerSentEvents()
+    {
+        using var client = await AsOperator();
+        using var anonymous = TestEnvironment.Factory.CreateClient();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+
+        using var denied = await anonymous.GetAsync("/api/events", HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using var opened = await client.GetAsync("/api/events", HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
+            Assert.That(opened.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(opened.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));
+        });
+    }
+
+    [Test]
     public async Task Login_WithValidCredentials_ReturnsTokenAndRole()
     {
         using var client = TestEnvironment.Factory.CreateClient();

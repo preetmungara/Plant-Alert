@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useSession } from "@/lib/auth";
+import { onChange } from "@/lib/live";
 import { describe, type Alert } from "@/lib/types";
 
 type Toast = { key: number; tone: "crit" | "warn"; label: string; text: string; href: string };
@@ -53,10 +54,9 @@ export default function Toasts() {
       } catch {}
     };
 
-    void check();
-    const timer = setInterval(check, 10000);
+    const stop = onChange(check);
     return () => {
-      clearInterval(timer);
+      stop();
       document.title = "Plant Alert";
     };
   }, [token]);

@@ -41,7 +41,7 @@ public class AlertEvaluatorServiceTests
         var scopeFactory = new Mock<IServiceScopeFactory>();
         scopeFactory.Setup(f => f.CreateScope()).Returns(scope.Object);
 
-        service = new AlertEvaluatorService(scopeFactory.Object, configuration, Mock.Of<ILogger<AlertEvaluatorService>>());
+        service = new AlertEvaluatorService(scopeFactory.Object, configuration, new ChangeFeed(), Mock.Of<ILogger<AlertEvaluatorService>>());
     }
 
     [TearDown]
