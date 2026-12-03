@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using PlantAlert.Api.Auth;
@@ -70,19 +71,25 @@ using (var scope = app.Services.CreateScope())
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 }
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.MapOpenApi().AllowAnonymous();
-    app.UseSwaggerUI(options => options.SwaggerEndpoint("/openapi/v1.json", "Plant Alert API"));
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "Plant Alert API");
+        options.HeadContent = "<script>const media = window.matchMedia.bind(window); window.matchMedia = (query) => query.includes(\"dark\") ? { matches: false, media: query, addEventListener() {}, removeEventListener() {} } : media(query);</script>";
+    });
 }
 
 app.UseCors();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapHealthChecks("/health").AllowAnonymous();
+app.MapGet("/health", async (HealthCheckService health) =>
+        (await health.CheckHealthAsync()).Status == HealthStatus.Healthy ? Results.Text("Healthy") : Results.Text("Unhealthy", statusCode: 503))
+    .AllowAnonymous().WithTags("Live updates and health");
 app.MapGet("/api/events", (ChangeFeed feed, CancellationToken cancellationToken) =>
-    TypedResults.ServerSentEvents(feed.Subscribe(cancellationToken), "changed"));
+    TypedResults.ServerSentEvents(feed.Subscribe(cancellationToken), "changed")).WithTags("Live updates and health");
 app.MapAuthEndpoints();
 app.MapMachineEndpoints();
 app.MapAlertEndpoints();

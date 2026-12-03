@@ -15,7 +15,8 @@ public static class AuthEndpoints
 {
     public static void MapAuthEndpoints(this WebApplication app)
     {
-        app.MapPost("/api/auth/login", (LoginRequest request, AuthOptions auth, ILogger<Program> logger) =>
+        var group = app.MapGroup("").WithTags("Auth");
+        group.MapPost("/api/auth/login", (LoginRequest request, AuthOptions auth, ILogger<Program> logger) =>
         {
             if (string.IsNullOrEmpty(request.Username) || string.IsNullOrEmpty(request.Password))
                 return Results.BadRequest("Username and password are required.");

@@ -22,19 +22,20 @@ public static class AlertEndpoints
 {
     public static void MapAlertEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/alerts", async (AppDbContext db, AlertStatus? status, int? machineId) =>
+        var group = app.MapGroup("").WithTags("Alerts");
+        group.MapGet("/api/alerts", async (AppDbContext db, AlertStatus? status, int? machineId) =>
             await Project(db.Alerts.AsNoTracking()
                     .Where(a => status == null || a.Status == status)
                     .Where(a => machineId == null || a.MachineId == machineId)
                     .OrderByDescending(a => a.CreatedAt))
                 .ToListAsync());
 
-        app.MapGet("/api/alerts/{id:int}", async (int id, AppDbContext db) =>
+        group.MapGet("/api/alerts/{id:int}", async (int id, AppDbContext db) =>
             await Project(db.Alerts.AsNoTracking().Where(a => a.Id == id)).FirstOrDefaultAsync() is { } alert
                 ? Results.Ok(alert)
                 : Results.NotFound());
 
-        app.MapPost("/api/alerts/{id:int}/acknowledge", async (int id, AppDbContext db, ClaimsPrincipal user, ChangeFeed feed, ILogger<Program> logger) =>
+        group.MapPost("/api/alerts/{id:int}/acknowledge", async (int id, AppDbContext db, ClaimsPrincipal user, ChangeFeed feed, ILogger<Program> logger) =>
         {
             var now = DateTimeOffset.UtcNow;
             var updated = await db.Alerts

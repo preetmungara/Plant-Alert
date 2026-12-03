@@ -27,6 +27,7 @@ services:
       Auth__Users__operator__Password: ${OPERATOR_PASSWORD:?set OPERATOR_PASSWORD in .env}
       Auth__Users__supervisor__Password: ${SUPERVISOR_PASSWORD:?set SUPERVISOR_PASSWORD in .env}
       Notifications__WebhookUrl: ${NOTIFICATIONS_WEBHOOK_URL:-}
+      Swagger__Enabled: ${SWAGGER_ENABLED:-false}
       APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
     ports:
       - "5117:8080"

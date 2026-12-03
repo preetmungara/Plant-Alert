@@ -16,13 +16,14 @@ public static class MaintenanceEndpoints
 
     public static void MapMaintenanceEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/maintenance", async (AppDbContext db, int? machineId) =>
+        var group = app.MapGroup("").WithTags("Maintenance");
+        group.MapGet("/api/maintenance", async (AppDbContext db, int? machineId) =>
             await Project(db.MaintenanceRecords.AsNoTracking()
                     .Where(r => machineId == null || r.MachineId == machineId)
                     .OrderByDescending(r => r.PerformedAt))
                 .ToListAsync());
 
-        app.MapPost("/api/maintenance", async (MaintenanceInput input, AppDbContext db, ClaimsPrincipal user, ChangeFeed feed) =>
+        group.MapPost("/api/maintenance", async (MaintenanceInput input, AppDbContext db, ClaimsPrincipal user, ChangeFeed feed) =>
         {
             var description = input.Description?.Trim();
             if (string.IsNullOrEmpty(description) || description.Length > MaxDescriptionLength)

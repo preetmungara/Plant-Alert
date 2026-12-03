@@ -11,15 +11,16 @@ public static class MachineEndpoints
 {
     public static void MapMachineEndpoints(this WebApplication app)
     {
-        app.MapGet("/api/machines", async (AppDbContext db) =>
+        var group = app.MapGroup("").WithTags("Machines");
+        group.MapGet("/api/machines", async (AppDbContext db) =>
             await Summarize(db, db.Machines.OrderBy(m => m.Name)).ToListAsync());
 
-        app.MapGet("/api/machines/{id:int}", async (int id, AppDbContext db) =>
+        group.MapGet("/api/machines/{id:int}", async (int id, AppDbContext db) =>
             await Summarize(db, db.Machines.Where(m => m.Id == id)).FirstOrDefaultAsync() is { } summary
                 ? Results.Ok(summary)
                 : Results.NotFound());
 
-        app.MapGet("/api/machines/{id:int}/telemetry", async (int id, AppDbContext db, int take = 100) =>
+        group.MapGet("/api/machines/{id:int}/telemetry", async (int id, AppDbContext db, int take = 100) =>
         {
             if (!await db.Machines.AnyAsync(m => m.Id == id)) return Results.NotFound();
             var readings = await db.Telemetry.AsNoTracking()
@@ -30,7 +31,7 @@ public static class MachineEndpoints
             return Results.Ok(readings);
         });
 
-        app.MapPost("/api/telemetry", async (TelemetryInput input, AppDbContext db) =>
+        group.MapPost("/api/telemetry", async (TelemetryInput input, AppDbContext db) =>
         {
             if (!double.IsFinite(input.Temperature) || !double.IsFinite(input.Pressure) || !double.IsFinite(input.Speed))
                 return Results.BadRequest("Readings must be finite numbers.");
