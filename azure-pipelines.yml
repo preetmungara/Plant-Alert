@@ -1,0 +1,113 @@
+trigger:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  - group: plantalert-secrets
+  - name: azureServiceConnection
+    value: plantalert-azure
+  - name: resourceGroupName
+    value: rg-plantalert
+  - name: location
+    value: westeurope
+
+stages:
+  - stage: Build
+    displayName: Build and test
+    jobs:
+      - job: BuildAndTest
+        steps:
+          - task: UseDotNet@2
+            displayName: Install .NET SDK from global.json
+            inputs:
+              packageType: sdk
+              useGlobalJson: true
+
+          - script: dotnet build PlantAlert.slnx --configuration Release
+            displayName: Build API and tests
+
+          - script: dotnet test api/PlantAlert.Api.Tests --configuration Release --no-build --logger trx --results-directory $(Agent.TempDirectory)/results
+            displayName: Run unit and integration tests
+
+          - task: PublishTestResults@2
+            displayName: Publish test results
+            condition: succeededOrFailed()
+            inputs:
+              testResultsFormat: VSTest
+              testResultsFiles: $(Agent.TempDirectory)/results/*.trx
+
+          - task: NodeTool@0
+            displayName: Install Node.js
+            inputs:
+              versionSpec: 24.x
+
+          - script: |
+              npm ci
+              npm run lint
+              npm run build
+            displayName: Lint and build UI
+            workingDirectory: ui
+
+  - stage: Deploy
+    displayName: Provision, publish images and release
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - job: Deploy
+        steps:
+          - task: AzureCLI@2
+            displayName: Deploy infrastructure with Bicep
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az group create --name "$(resourceGroupName)" --location "$(location)"
+                az deployment group create \
+                  --resource-group "$(resourceGroupName)" \
+                  --template-file infra/main.bicep \
+                  --parameters imageTag="$(Build.BuildId)" \
+                    sqlAdminPassword="$SQL_ADMIN_PASSWORD" \
+                    authSigningKey="$AUTH_SIGNING_KEY" \
+                    operatorPassword="$OPERATOR_PASSWORD" \
+                    supervisorPassword="$SUPERVISOR_PASSWORD" \
+                    webhookUrl="$WEBHOOK_URL" \
+                  --query properties.outputs --output json > outputs.json
+                echo "##vso[task.setvariable variable=registryName]$(jq -r .registryName.value outputs.json)"
+                echo "##vso[task.setvariable variable=registryLoginServer]$(jq -r .registryLoginServer.value outputs.json)"
+                echo "##vso[task.setvariable variable=apiAppName]$(jq -r .apiAppName.value outputs.json)"
+                echo "##vso[task.setvariable variable=uiAppName]$(jq -r .uiAppName.value outputs.json)"
+                echo "##vso[task.setvariable variable=apiHost]$(jq -r .apiHost.value outputs.json)"
+            env:
+              SQL_ADMIN_PASSWORD: $(sqlAdminPassword)
+              AUTH_SIGNING_KEY: $(authSigningKey)
+              OPERATOR_PASSWORD: $(operatorPassword)
+              SUPERVISOR_PASSWORD: $(supervisorPassword)
+              WEBHOOK_URL: $(webhookUrl)
+
+          - task: AzureCLI@2
+            displayName: Build and push images to ACR
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az acr login --name "$(registryName)"
+                docker build -t "$(registryLoginServer)/plantalert-api:$(Build.BuildId)" api/PlantAlert.Api
+                docker build --build-arg NEXT_PUBLIC_API_URL="https://$(apiHost)" -t "$(registryLoginServer)/plantalert-ui:$(Build.BuildId)" ui
+                docker push "$(registryLoginServer)/plantalert-api:$(Build.BuildId)"
+                docker push "$(registryLoginServer)/plantalert-ui:$(Build.BuildId)"
+
+          - task: AzureCLI@2
+            displayName: Restart web apps to pull the new images
+            inputs:
+              azureSubscription: $(azureServiceConnection)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                az webapp restart --resource-group "$(resourceGroupName)" --name "$(apiAppName)"
+                az webapp restart --resource-group "$(resourceGroupName)" --name "$(uiAppName)"
