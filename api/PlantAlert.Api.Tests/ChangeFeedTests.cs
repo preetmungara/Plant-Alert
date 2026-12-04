@@ -19,7 +19,20 @@ public class ChangeFeedTests
         {
             Assert.That(onConnect, Is.True);
             Assert.That(onPublish, Is.True);
-            Assert.That(events.Current, Is.EqualTo("changed"));
+            Assert.That(events.Current.EventType, Is.EqualTo("changed"));
         });
+    }
+
+    [Test]
+    public async Task IdleSubscriber_GetsKeepAlive_NotChanged()
+    {
+        var feed = new ChangeFeed { KeepAliveInterval = TimeSpan.FromMilliseconds(50) };
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await using var events = feed.Subscribe(timeout.Token).GetAsyncEnumerator(timeout.Token);
+
+        await events.MoveNextAsync();
+        await events.MoveNextAsync();
+
+        Assert.That(events.Current.EventType, Is.EqualTo("keepalive"));
     }
 }

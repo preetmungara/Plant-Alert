@@ -16,7 +16,9 @@ function connect() {
     onopen: async (response) => {
       if (response.status === 401) throw new Unauthorized();
     },
-    onmessage: () => listeners.forEach((notify) => notify()),
+    onmessage: (message) => {
+      if (message.event === "changed") listeners.forEach((notify) => notify());
+    },
     onerror: (error) => {
       if (error instanceof Unauthorized) throw error;
     },

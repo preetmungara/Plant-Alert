@@ -79,9 +79,12 @@ public class ApiTests
 
         using var denied = await anonymous.GetAsync("/api/events", HttpCompletionOption.ResponseHeadersRead, timeout.Token);
         using var opened = await client.GetAsync("/api/events", HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        using var reader = new StreamReader(await opened.Content.ReadAsStreamAsync(timeout.Token));
+        var firstLine = await reader.ReadLineAsync(timeout.Token);
 
         Assert.Multiple(() =>
         {
+            Assert.That(firstLine, Is.EqualTo("event: changed"));
             Assert.That(denied.StatusCode, Is.EqualTo(HttpStatusCode.Unauthorized));
             Assert.That(opened.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(opened.Content.Headers.ContentType?.MediaType, Is.EqualTo("text/event-stream"));

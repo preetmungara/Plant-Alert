@@ -91,4 +91,4 @@ Open http://localhost:3000 and log in as `operator` or `supervisor` with the pas
 dotnet test api/PlantAlert.Api.Tests
 ```
 
-Needs a container engine running (integration tests start SQL Server). About 30 to 45 seconds, 45 tests.
+Needs a container engine running (integration tests start SQL Server). About 30 to 45 seconds, 46 tests.

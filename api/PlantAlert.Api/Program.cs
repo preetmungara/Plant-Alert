@@ -89,7 +89,7 @@ app.MapGet("/health", async (HealthCheckService health) =>
         (await health.CheckHealthAsync()).Status == HealthStatus.Healthy ? Results.Text("Healthy") : Results.Text("Unhealthy", statusCode: 503))
     .AllowAnonymous().WithTags("Live updates and health");
 app.MapGet("/api/events", (ChangeFeed feed, CancellationToken cancellationToken) =>
-    TypedResults.ServerSentEvents(feed.Subscribe(cancellationToken), "changed")).WithTags("Live updates and health");
+    TypedResults.ServerSentEvents(feed.Subscribe(cancellationToken))).WithTags("Live updates and health");
 app.MapAuthEndpoints();
 app.MapMachineEndpoints();
 app.MapAlertEndpoints();
